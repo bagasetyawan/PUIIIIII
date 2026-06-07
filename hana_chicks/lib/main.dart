@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'screens/scanner_screen.dart';
-import 'theme/app_theme.dart';
+import 'layar/scanner_screen.dart';
+import 'tema/app_theme.dart';
 
 void main() {
   runApp(const MyApp());
@@ -14,7 +14,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'Hana Chicks',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.darkTheme,
+      theme: AppTheme.lightTheme,
       home: const ScannerScreen(),
     );
   }

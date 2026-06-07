@@ -22,7 +22,7 @@ class CashDrawerController extends Controller
                 ->join('pembayaran', 'pesanan.id', '=', 'pembayaran.pesanan_id')
                 ->where('pembayaran.metode_pembayaran', 'cash')
                 ->where('pesanan.status_pembayaran', 'lunas')
-                ->whereBetween('pesanan.created_at', $timeRange)
+                ->where('pesanan.sesi_laci_kasir_id', $session->id)
                 ->sum(DB::raw('COALESCE(pesanan.total_akhir, pesanan.total_harga)'));
 
             // Real-time QRIS sales (goes to bank, NOT drawer)
@@ -30,7 +30,7 @@ class CashDrawerController extends Controller
                 ->join('pembayaran', 'pesanan.id', '=', 'pembayaran.pesanan_id')
                 ->where('pembayaran.metode_pembayaran', 'midtrans')
                 ->where('pesanan.status_pembayaran', 'lunas')
-                ->whereBetween('pesanan.created_at', $timeRange)
+                ->where('pesanan.sesi_laci_kasir_id', $session->id)
                 ->sum(DB::raw('COALESCE(pesanan.total_akhir, pesanan.total_harga)'));
 
             // Set live totals (not saved to DB — closeSession saves final values)
@@ -63,8 +63,12 @@ class CashDrawerController extends Controller
             ], 400);
         }
 
+        $cashierName = $validated['nama_kasir'] ?? 'Kasir';
+        $user = \App\Models\User::where('name', $cashierName)->first();
+
         $session = CashDrawerSession::create([
-            'nama_kasir'            => $validated['nama_kasir'] ?? 'Kasir',
+            'user_id'               => $user ? $user->id : null,
+            'nama_kasir'            => $cashierName,
             'modal_awal'            => $validated['modal_awal'],
             'total_penjualan_tunai' => 0,
             'total_penjualan_qris'  => 0,
@@ -133,7 +137,7 @@ class CashDrawerController extends Controller
             ->join('pembayaran', 'pesanan.id', '=', 'pembayaran.pesanan_id')
             ->where('pembayaran.metode_pembayaran', 'cash')
             ->where('pesanan.status_pembayaran', 'lunas')
-            ->whereBetween('pesanan.created_at', $timeRange)
+            ->where('pesanan.sesi_laci_kasir_id', $session->id)
             ->select(DB::raw('SUM(COALESCE(pesanan.total_akhir, pesanan.total_harga)) as total'))
             ->first()->total ?? 0;
 
@@ -143,7 +147,7 @@ class CashDrawerController extends Controller
             ->where('pembayaran.metode_pembayaran', 'midtrans')
             ->whereIn('pembayaran.status_pembayaran', ['success', 'settlement'])
             ->where('pesanan.status_pembayaran', 'lunas')
-            ->whereBetween('pesanan.created_at', $timeRange)
+            ->where('pesanan.sesi_laci_kasir_id', $session->id)
             ->select(DB::raw('SUM(COALESCE(pesanan.total_akhir, pesanan.total_harga)) as total'))
             ->first()->total ?? 0;
 
@@ -152,7 +156,7 @@ class CashDrawerController extends Controller
             ->join('pembayaran', 'pesanan.id', '=', 'pembayaran.pesanan_id')
             ->where('pembayaran.metode_pembayaran', 'cash')
             ->where('pesanan.status_pembayaran', 'lunas')
-            ->whereBetween('pesanan.created_at', $timeRange)
+            ->where('pesanan.sesi_laci_kasir_id', $session->id)
             ->count();
 
         $qrisCount = DB::table('pesanan')
@@ -160,7 +164,7 @@ class CashDrawerController extends Controller
             ->where('pembayaran.metode_pembayaran', 'midtrans')
             ->whereIn('pembayaran.status_pembayaran', ['success', 'settlement'])
             ->where('pesanan.status_pembayaran', 'lunas')
-            ->whereBetween('pesanan.created_at', $timeRange)
+            ->where('pesanan.sesi_laci_kasir_id', $session->id)
             ->count();
 
         // ── Save session ─────────────────────────────────────────────────────
@@ -206,7 +210,7 @@ class CashDrawerController extends Controller
                     ->join('pembayaran', 'pesanan.id', '=', 'pembayaran.pesanan_id')
                     ->where('pembayaran.metode_pembayaran', 'cash')
                     ->where('pesanan.status_pembayaran', 'lunas')
-                    ->whereBetween('pesanan.created_at', $timeRange)
+                    ->where('pesanan.sesi_laci_kasir_id', $session->id)
                     ->sum(DB::raw('COALESCE(pesanan.total_akhir, pesanan.total_harga)'));
 
                 // Real-time QRIS sales (goes to bank, NOT drawer)
@@ -214,7 +218,7 @@ class CashDrawerController extends Controller
                     ->join('pembayaran', 'pesanan.id', '=', 'pembayaran.pesanan_id')
                     ->where('pembayaran.metode_pembayaran', 'midtrans')
                     ->where('pesanan.status_pembayaran', 'lunas')
-                    ->whereBetween('pesanan.created_at', $timeRange)
+                    ->where('pesanan.sesi_laci_kasir_id', $session->id)
                     ->sum(DB::raw('COALESCE(pesanan.total_akhir, pesanan.total_harga)'));
 
                 $session->total_penjualan_tunai = (int) $cashSales;
@@ -240,7 +244,7 @@ class CashDrawerController extends Controller
         $transactions = DB::table('pesanan')
             ->join('pembayaran', 'pesanan.id', '=', 'pembayaran.pesanan_id')
             ->whereIn('pesanan.status_pembayaran', ['lunas'])
-            ->whereBetween('pesanan.created_at', $timeRange)
+            ->where('pesanan.sesi_laci_kasir_id', $session->id)
             ->select(
                 'pesanan.id',
                 'pesanan.nama_pelanggan',

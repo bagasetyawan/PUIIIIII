@@ -45,4 +45,9 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+
+    public function cashDrawerSessions()
+    {
+        return $this->hasMany(CashDrawerSession::class, 'user_id');
+    }
 }

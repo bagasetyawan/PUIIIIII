@@ -37,5 +37,16 @@ class DatabaseSeeder extends Seeder
             CategorySeeder::class,
             MenuSeeder::class,
         ]);
+
+        // Seed default tables (Meja 1-5)
+        for ($i = 1; $i <= 5; $i++) {
+            \App\Models\RestaurantTable::updateOrCreate(
+                ['table_number' => $i],
+                [
+                    'status' => 'available',
+                    'qr_url' => 'http://localhost:3000/order?table=' . $i
+                ]
+            );
+        }
     }
 }

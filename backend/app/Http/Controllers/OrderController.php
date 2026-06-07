@@ -80,7 +80,10 @@ class OrderController extends Controller
 
             // Create order using transaction
             $order = DB::transaction(function () use ($validated) {
+                $activeSession = \App\Models\CashDrawerSession::where('status', 'open')->first();
+
                 $order = Order::create([
+                    'sesi_laci_kasir_id' => $activeSession ? $activeSession->id : null,
                     'nama_pelanggan'    => $validated['customer_name'] ?? 'Walk-in Customer',
                     'nomor_meja'        => $validated['table_number'] ?? null,
                     'sumber_pesanan'    => $validated['order_source'] ?? 'kasir',

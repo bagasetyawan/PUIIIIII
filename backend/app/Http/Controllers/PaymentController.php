@@ -133,7 +133,7 @@ class PaymentController extends Controller
         try {
             $validated = $request->validate([
                 'amount' => 'required|integer|min:1',
-                'order_id' => 'required|string|unique:pesanan,id',
+                'order_id' => 'required|string',
                 'customer_name' => 'required|string',
                 'customer_email' => 'required|email',
                 'customer_phone' => 'nullable|string',
@@ -159,6 +159,32 @@ class PaymentController extends Controller
 
             // Generate Snap Token
             $snapToken = Snap::getSnapToken($params);
+
+            // Parse database order_id from CUST-{orderId}-{timestamp}
+            $parts = explode('-', $validated['order_id']);
+            $db_order_id = isset($parts[1]) ? (int)$parts[1] : null;
+
+            if ($db_order_id) {
+                $order = Order::find($db_order_id);
+                if ($order) {
+                    // Check if payment already exists for this transaction, otherwise create
+                    Payment::updateOrCreate(
+                        ['transaksi_id' => $transaction_id],
+                        [
+                            'pesanan_id' => $db_order_id,
+                            'metode_pembayaran' => 'midtrans',
+                            'jenis_pembayaran' => 'qris',
+                            'jumlah_kotor' => $validated['amount'],
+                            'status_pembayaran' => 'pending',
+                        ]
+                    );
+
+                    // Ensure order payment status is set to pending
+                    $order->update([
+                        'status_pembayaran' => 'pending'
+                    ]);
+                }
+            }
 
             return response()->json([
                 'success' => true,

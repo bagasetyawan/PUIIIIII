@@ -12,6 +12,7 @@ class Order extends Model
     protected $table = 'pesanan';
 
     protected $fillable = [
+        'sesi_laci_kasir_id',
         'nama_pelanggan',
         'nomor_meja',
         'sumber_pesanan',
@@ -28,6 +29,7 @@ class Order extends Model
     ];
 
     protected $casts = [
+        'sesi_laci_kasir_id' => 'integer',
         'total_harga'  => 'integer',
         'nomor_meja' => 'integer',
         'persen_diskon' => 'integer',
@@ -50,6 +52,11 @@ class Order extends Model
     public function payments()
     {
         return $this->hasMany(Payment::class, 'pesanan_id');
+    }
+
+    public function sesiLaciKasir()
+    {
+        return $this->belongsTo(CashDrawerSession::class, 'sesi_laci_kasir_id');
     }
 
     // Accessors & Mutators for backward compatibility

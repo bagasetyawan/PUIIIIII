@@ -9,6 +9,7 @@ class CashDrawerSession extends Model
     protected $table = 'sesi_laci_kasir';
 
     protected $fillable = [
+        'user_id',
         'nama_kasir',
         'modal_awal',
         'total_penjualan_tunai',
@@ -25,9 +26,15 @@ class CashDrawerSession extends Model
     ];
 
     protected $casts = [
+        'user_id' => 'integer',
         'waktu_buka' => 'datetime',
         'waktu_tutup' => 'datetime',
     ];
+
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
 
     /**
      * Recalculate expected ending cash based on current data.
@@ -39,5 +46,10 @@ class CashDrawerSession extends Model
         // Expected cash in drawer = starting float + CASH sales only (NOT QRIS!)
         $this->estimasi_saldo_akhir = $this->modal_awal + $this->total_penjualan_tunai + $this->total_kas_masuk - $this->total_kas_keluar;
         $this->save();
+    }
+
+    public function pesanan()
+    {
+        return $this->hasMany(Order::class, 'sesi_laci_kasir_id');
     }
 }

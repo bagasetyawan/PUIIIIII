@@ -20,4 +20,18 @@ class RestaurantTable extends Model
     protected $casts = [
         'table_number' => 'integer',
     ];
+
+    protected $appends = [
+        'nomor_meja',
+    ];
+
+    public function getNomorMejaAttribute()
+    {
+        return $this->table_number;
+    }
+
+    public function setNomorMejaAttribute($v)
+    {
+        $this->attributes['table_number'] = $v;
+    }
 }
